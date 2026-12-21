@@ -4,7 +4,7 @@
 body{font-variant-numeric:tabular-nums;background:radial-gradient(ellipse at top left,#103548,transparent 55%),#061522}#metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:9px}.metric,.wx{background:#102b3d;border:1px solid #285064;border-radius:13px;padding:13px}.metric strong,.wx strong{display:block;font-size:23px;letter-spacing:-.6px}.metric small{font-size:11px}#strip{display:flex;gap:9px;overflow:auto;padding:9px 0;scroll-snap-type:x proximity}.wx{min-width:142px;flex:1;scroll-snap-align:start;font-size:13px}.wx:first-child{border-color:#54dbcf;background:#123e48}.arrow{display:inline-block;color:#65ecdb;font-size:30px;line-height:1.2;width:36px;text-align:center}.row{display:flex;align-items:center;gap:6px;margin:8px 0}.wx hr{border:none;border-top:1px solid #365466}.bar{height:5px;border-radius:5px;background:#25465b;margin:8px 0}.bar div{height:100%;background:#6edaca;border-radius:5px}#wxhead{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap}#wxhead h2{margin:0}#wxhead button[aria-pressed=true]{background:#78e2d2;color:#082332}#learning{margin:8px 0;color:#76e3d0}summary{padding:7px 0}#alert{font-size:13px;margin-bottom:9px}@media(max-width:800px){#metrics{grid-template-columns:1fr 1fr}.metric strong{font-size:19px}.metric{padding:9px}.wx{min-width:130px}section,article{padding:12px}}
  .route{display:block;width:100%;margin:8px 0;text-align:left;border:1px solid #385569;border-left:4px solid var(--ink);padding:11px;font-size:14px}.route strong{color:var(--ink)}.route[aria-pressed=true]{border-color:var(--ink);background:#24465b}#strip{display:block;max-height:375px}#strip th{position:sticky;top:0;background:#18394b;z-index:1}#strip td{white-space:nowrap}#strip .arrow{font-size:23px}#strip td:nth-child(4) .arrow{color:#91c9ff}#strip tr:nth-child(even){background:#112e40}#strip tr:hover{background:#204158}#summary{margin:12px 0;color:#ffd084}#strip table{font-size:14px}#strip td:first-child{color:#c0d7e2}#map{height:530px}@media(max-width:800px){#map{height:360px}#strip td,#strip th{padding:5px;font-size:12px}#strip .arrow{width:21px}}
 #strip{max-height:none}#strip td:first-child,#strip th:first-child{position:sticky;left:0;background:#16374a;z-index:2}#strip td,#strip th{text-align:center;white-space:nowrap}#point{color:#ffcf78;margin:8px}#brief{border-left:4px solid #70deca}</style>
-<small>GUERNSEY  /  VOYAGE 01  ·  V1.3.1</small><h1>MI Adventurer</h1><div id=info>Loading Guernsey watch…</div><div id=alert></div><button onclick="if(window.Notification)Notification.requestPermission().then(p=>this.textContent='Tab alerts • '+p);else this.textContent='Unavailable in this browser'">Enable alerts while open</button><button onclick="navigator.clipboard.writeText(location.href).then(()=>this.textContent='Link copied')">Copy link</button><div id=metrics></div>
+<small>GUERNSEY  /  VOYAGE 01  ·  V1.3.2</small><h1>MI Adventurer</h1><div id=info>Loading Guernsey watch…</div><div id=alert></div><button onclick="if(window.Notification)Notification.requestPermission().then(p=>this.textContent='Tab alerts • '+p);else this.textContent='Unavailable in this browser'">Enable alerts while open</button><button onclick="navigator.clipboard.writeText(location.href).then(()=>this.textContent='Link copied')">Copy link</button><div id=metrics></div>
 <article id=brief>Waiting for the next collection…</article><div class=grid><section><button onclick="fit(false)">Guernsey</button><button onclick="fit(true)">Full voyage</button><button onclick="zoom(1)">+</button><button onclick="zoom(-1)">−</button>
 <select id=hours onchange="fit(false)"><option value=0>GPS only</option><option>3</option><option>6</option><option selected>12</option><option>24</option><option>48</option></select> h from fix
 <div id=map></div><div class=note id=point></div><div class=note><span style="color:#55f3d6">━ GPS</span>　<span id="routekey"></span><br><label><input type=checkbox id=prior onchange="draw()"> Previous forecast · grey dashes</label><br>© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a></div></section>
@@ -101,15 +101,17 @@ const table=(heads,rows)=>'<table><tr>'+heads.map(h=>'<th>'+h+'</th>').join('')+
  const signed=v=>(v>0?'+':'')+v.toFixed(1)+' km'
 async function load(){try{
  let d
- try{d=await (await fetch('/data',{signal:AbortSignal.timeout(10000)})).json()}catch{}
+ try{d=await (await fetch('/data',{cache:'no-store',signal:AbortSignal.timeout(10000)})).json()}catch{}
  if(!d?.p){
  if(D){$('info').textContent='Update unavailable • retaining previous display';return}
  const seed=await (await fetch('/seed.json')).json()
  d={...seed,gps:'Archived voyage • awaiting first successful collection',weather:'No live forecast',runs:[],fixes:[[seed.t,...seed.p.at(-1)]]}
  }
  if(D&&d.t>D.t&&window.Notification?.permission==='granted'){try{new Notification('MI Adventurer • New fix',{body:date(d.t)+' UTC · '+d.p.at(-1).slice().reverse().map(v=>v.toFixed(4)).join(', ')})}catch{}}
+ if(D&&d.t<D.t)return
  D=d;P=d.p.at(-1);let f=d.runs[0],age=Date.now()/1000-d.t
  F=f?.models&&f.t===d.t&&age>=0&&age<86400&&Date.now()/1000-f.issued<10800?f:null
+ if(d.checked)d.gps+=' • Fix '+date(d.t)+' UTC • Last successful check '+date(d.checked)+' UTC'+(d.received?' • First seen '+date(d.received)+' UTC':'')+(d.sourceAge!=null?' • Source cache age '+d.sourceAge+'s':'')+(Date.now()/1000-d.checked>660?' • CHECK OVERDUE':'')
  $('info').textContent=d.gps+(d.next?' • Next GPS check '+date(d.next)+' UTC • ':' • ')+d.weather
  $('alert').textContent=(age>21600?'GPS older than six hours. ':'')+(!d.active?'Inactive marker. ':'')+(F?'Forecast retrieved '+date(F.issued)+' UTC':'No current automatic projection')
  let nearest=Math.min(...coast.slice(1).map((b,i)=>{let a=coast[i],v=sub(b,a),u=sub(P,a),k=.42;return dist(P,lerp(a,b,Math.max(0,Math.min(1,(u[0]*v[0]*k+u[1]*v[1])/(v[0]**2*k+v[1]**2))))) }))
@@ -171,5 +173,5 @@ function weatherView(){
  ]):'Waiting for V1.3 forecast'
  $('conditions').innerHTML=rows.length?table(['UTC','Wind from','Gust','Current to','Waves from','Sea level / MSL'],rows.map(([t,w,r,g,v,a,m,b,l])=>[fmt(t),knot(w)+' kn '+compass(r),knot(g)+' kn',(v/1.852).toFixed(1)+' kn '+compass(a),m==null?'—':m+' m '+(b==null?'':compass(b)),l==null?'—':l+' m'])):'No current weather data'
 }
-let lastRun;load();setInterval(load,180000);setInterval(()=>{if(D)weatherView()},60000);window.onresize=draw
+let lastRun;load();setInterval(()=>{if(!document.hidden)load()},60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)load()});setInterval(()=>{if(D)weatherView()},60000);window.onresize=draw
 </script>

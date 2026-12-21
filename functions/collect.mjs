@@ -7,14 +7,21 @@ async function get(url,timeout=8500){
  if(!r.ok)throw Error('HTTP '+r.status)
  return r.json()
 }
-async function gps(){
- const d=await get('https://educationalpassages.org/wp-content/themes/bc_starter/json/combined-json.php',12500)
+async function gps(state){
+ const headers={'Cache-Control':'no-cache'}
+ if(state.tag&&now()-state.fullRead<3600)headers['If-None-Match']=state.tag
+ const response=await fetch('https://educationalpassages.org/wp-content/themes/bc_starter/json/combined-json.php',{headers,signal:AbortSignal.timeout(12500)})
+ state.sourceAge=response.headers.get('age')
+ state.http=response.status
+ if(response.status===304&&headers['If-None-Match'])return {t:state.t}
+ if(!response.ok)throw Error('HTTP '+response.status)
+ const d=await response.json()
  const i=d.marker.findIndex(m=>String(m['@attributes'].label)==='262460481'),m=d.marker[i]['@attributes']
  const p=d.line[i].point.map(e=>[+e['@attributes'].lng,+e['@attributes'].lat])
  const [,mo,day,yr,hms]=m.html.match(/EndTime=(\d+)\/(\d+)\/(\d{4}) (\d\d:\d\d:\d\d)/)
  const t=Date.parse(yr+'-'+mo.padStart(2,'0')+'-'+day.padStart(2,'0')+'T'+hms+'Z')/1000
  if(!t||t>now()+300||p.length<2||p.at(-1)[0]!==+m.lng||p.at(-1)[1]!==+m.lat||p.some(([x,y])=>!(Math.abs(x)<=180&&Math.abs(y)<=90)))throw Error('Unexpected track')
- return {p,t,active:String(m.active)==='1'}
+ return {p,t,tag:response.headers.get('etag'),fullRead:now(),active:String(m.active)==='1'}
 }
 function score(d,g){
  const f=d.runs.find(r=>r.issued<g.t)
@@ -57,42 +64,42 @@ async function forecast(d){
 }
 export default async ()=>{
  const store=getStore({name:'adventurer',consistency:'strong'})
- const due=await store.get('due',{type:'json'})
- if(due>now()&&await store.get('version13'))return
  let d=await store.get('latest',{type:'json'})
  if(!d){
  const seed=JSON.parse(await readFile('public/seed.json','utf8'))
  d={...seed,next:0,wx:0,stats:{},fixes:[[seed.t,...seed.p.at(-1)]],runs:[]}
  }
- d.pending=await store.get('history13',{type:'json'})||[]
- if(now()>=d.next){
+ const start=now();d.sourceAge=null;d.http=null
+ {
  try{
- const g=await gps()
+ const g=await gps(d);d.sourceTime=g.t
  if(g.t<d.t)throw Error('Older feed')
  if(g.t>d.t){
- evaluate(d,g);score(d,g);d.fixes.unshift([g.t,...g.p.at(-1)]);d.fixes.length=Math.min(100,d.fixes.length);d.wx=0
+ d.pending=await store.get('history13',{type:'json'})||[]
+ evaluate(d,g);delete d.pending;score(d,g);d.received=now();d.weather='Refreshing weather';d.fixes.unshift([g.t,...g.p.at(-1)]);d.fixes.length=Math.min(100,d.fixes.length);d.wx=0
  await store.setJSON('fixes/'+g.t,{fix:d.fixes[0],stats:d.stats})
  }
  Object.assign(d,g)
- d.gps='GPS checked '+new Date().toISOString().slice(11,16)+' UTC'
- }catch(e){console.error(e);d.gps='GPS unavailable • saved track'}
- d.next=(Math.floor(now()/300)+7)*300
+ d.checked=now();d.gps='GPS checked'
+ }catch(e){console.error(e);delete d.pending;d.gps='Saved track • '+(e.message==='Older feed'?'older source fix':e.name==='TimeoutError'?'timeout':d.http>=400?'HTTP '+d.http:'check failed')}
+ d.next=(Math.floor(start/300)+1)*300
+ await store.setJSON('latest',d)
+ console.log(JSON.stringify({start,status:d.gps,http:d.http,age:d.sourceAge,source:d.sourceTime,saved:d.t}))
  }
  if(!d.runs[0]?.models&&!d.v13){d.wx=0;d.v13=true}
  if(now()>=d.wx){
  try{
  if(!d.active||now()-d.t>=86400||now()<d.t)throw Error('Stale or inactive GPS')
+ d.pending=await store.get('history13',{type:'json'})||[]
  const f=await forecast(d)
  await store.setJSON('runs/'+f.issued,f)
  d.pending=[{issued:f.issued,t:f.t,models:f.models},...(d.pending||[]).filter(r=>f.issued-r.issued<90000)]
  d.runs=[f,...d.runs].slice(0,2);d.weather='Forecast saved';d.wx=(Math.floor(now()/300)+12)*300
  }catch(e){console.error(e);d.weather='Forecast paused • check GPS age or weather availability';d.wx=now()+590}
- }
+ }else return
  if(d.pending)await store.setJSON('history13',d.pending)
  delete d.pending
  await store.setJSON('latest',d)
- if(!await store.get('version13'))await store.set('version13','1')
- await store.setJSON('due',Math.min(d.next,d.wx))
  console.log(d.gps,d.weather,d.t)
 }
 const rad=Math.PI/180,leads=[1,3,6,12,24]

@@ -1,6 +1,7 @@
 import {getStore} from '@netlify/blobs'
 export default async () => {
- const d=await getStore('adventurer').get('latest',{type:'json'})
- return Response.json(d||{}, {headers:{'Cache-Control':'public,max-age=30','Netlify-CDN-Cache-Control':'public,s-maxage=120'}})
+ const d=await getStore({name:'adventurer',consistency:'strong'}).get('latest',{type:'json'})
+ if(d)delete d.tag
+ return Response.json(d||{}, {headers:{'Cache-Control':'no-store','Netlify-CDN-Cache-Control':'public,s-maxage=15'}})
 }
 export const config={path:'/data'}

@@ -1,0 +1,7 @@
+[build]
+  publish = "public"
+  functions = "functions"
+[functions]
+  node_bundler = "esbuild"
+[functions.collect]
+  included_files = ["public/seed.json"]

@@ -1,177 +1,179 @@
-<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>MI Adventurer • Guernsey</title>
+<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width, initial-scale=1"><title>MI Adventurer · Channel Islands</title>
+<link rel=stylesheet href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <style>
-*{box-sizing:border-box}body{margin:auto;max-width:1250px;padding:3vw;background:#071826;color:#e3f1f6;font:15px/1.55 system-ui}h1{font-size:34px;margin:0;letter-spacing:-1px}h2{font-size:17px;margin:0 0 10px}small,a,summary{color:#7eddd1}small{letter-spacing:2px}section,article{background:#102838;border:1px solid #254457;border-radius:16px;padding:16px;margin:12px 0}.grid{display:grid;grid-template-columns:2fr 1fr;gap:14px}button,select,input{background:#17394e;color:white;border:1px solid #426275;padding:7px;border-radius:7px;cursor:pointer;margin:3px;width:auto}input{width:78px}button:hover{background:#28657a}b{color:#ffd084}#map{height:460px;background:#143b51;position:relative;overflow:hidden;border-radius:10px;cursor:grab;touch-action:none}svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}img{position:absolute;opacity:.52;filter:grayscale(1) brightness(.71)}#info,.note{color:#aac3d1;font-size:13px;overflow-wrap:anywhere}#metrics{font-size:19px;margin-top:12px}table{width:100%;border-collapse:collapse}td,th{padding:8px;text-align:left;border-bottom:1px solid #284656}article{overflow:auto}summary{cursor:pointer}#alert{color:#ffca75}@media(max-width:800px){.grid{display:block}#map{height:380px}}
-body{font-variant-numeric:tabular-nums;background:radial-gradient(ellipse at top left,#103548,transparent 55%),#061522}#metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:9px}.metric,.wx{background:#102b3d;border:1px solid #285064;border-radius:13px;padding:13px}.metric strong,.wx strong{display:block;font-size:23px;letter-spacing:-.6px}.metric small{font-size:11px}#strip{display:flex;gap:9px;overflow:auto;padding:9px 0;scroll-snap-type:x proximity}.wx{min-width:142px;flex:1;scroll-snap-align:start;font-size:13px}.wx:first-child{border-color:#54dbcf;background:#123e48}.arrow{display:inline-block;color:#65ecdb;font-size:30px;line-height:1.2;width:36px;text-align:center}.row{display:flex;align-items:center;gap:6px;margin:8px 0}.wx hr{border:none;border-top:1px solid #365466}.bar{height:5px;border-radius:5px;background:#25465b;margin:8px 0}.bar div{height:100%;background:#6edaca;border-radius:5px}#wxhead{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap}#wxhead h2{margin:0}#wxhead button[aria-pressed=true]{background:#78e2d2;color:#082332}#learning{margin:8px 0;color:#76e3d0}summary{padding:7px 0}#alert{font-size:13px;margin-bottom:9px}@media(max-width:800px){#metrics{grid-template-columns:1fr 1fr}.metric strong{font-size:19px}.metric{padding:9px}.wx{min-width:130px}section,article{padding:12px}}
- .route{display:block;width:100%;margin:8px 0;text-align:left;border:1px solid #385569;border-left:4px solid var(--ink);padding:11px;font-size:14px}.route strong{color:var(--ink)}.route[aria-pressed=true]{border-color:var(--ink);background:#24465b}#strip{display:block;max-height:375px}#strip th{position:sticky;top:0;background:#18394b;z-index:1}#strip td{white-space:nowrap}#strip .arrow{font-size:23px}#strip td:nth-child(4) .arrow{color:#91c9ff}#strip tr:nth-child(even){background:#112e40}#strip tr:hover{background:#204158}#summary{margin:12px 0;color:#ffd084}#strip table{font-size:14px}#strip td:first-child{color:#c0d7e2}#map{height:530px}@media(max-width:800px){#map{height:360px}#strip td,#strip th{padding:5px;font-size:12px}#strip .arrow{width:21px}}
-#strip{max-height:none}#strip td:first-child,#strip th:first-child{position:sticky;left:0;background:#16374a;z-index:2}#strip td,#strip th{text-align:center;white-space:nowrap}#point{color:#ffcf78;margin:8px}#brief{border-left:4px solid #70deca}</style>
-<small>GUERNSEY  /  VOYAGE 01  ·  V1.3.2</small><h1>MI Adventurer</h1><div id=info>Loading Guernsey watch…</div><div id=alert></div><button onclick="if(window.Notification)Notification.requestPermission().then(p=>this.textContent='Tab alerts • '+p);else this.textContent='Unavailable in this browser'">Enable alerts while open</button><button onclick="navigator.clipboard.writeText(location.href).then(()=>this.textContent='Link copied')">Copy link</button><div id=metrics></div>
-<article id=brief>Waiting for the next collection…</article><div class=grid><section><button onclick="fit(false)">Guernsey</button><button onclick="fit(true)">Full voyage</button><button onclick="zoom(1)">+</button><button onclick="zoom(-1)">−</button>
-<select id=hours onchange="fit(false)"><option value=0>GPS only</option><option>3</option><option>6</option><option selected>12</option><option>24</option><option>48</option></select> h from fix
-<div id=map></div><div class=note id=point></div><div class=note><span style="color:#55f3d6">━ GPS</span>　<span id="routekey"></span><br><label><input type=checkbox id=prior onchange="draw()"> Previous forecast · grey dashes</label><br>© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a></div></section>
-<section><small>PROJECTED ROUTES</small><div id=routes></div>
-<details><summary>How the routes are calculated</summary>
-<p>Gold blends hourly movement from five models. Blue continues the last logged displacement if fixes are within six hours. Purple combines 4% of downwind speed with the surface flow, including tides and wave drift.</p>
-<p>Wind and current also compete independently. Adaptive adds 85% of the difference between observed and modelled velocity, capped before weighting at 5 km/h. The correction decays over three hours and drops a further 65% at sharp current turns.</p>
-<p>Initial weights favour adaptive and combined movement. With ten scored forecasts per model and horizon, weights use inverse recent error per hour with a 0.3 km/h floor. Beyond 24 hours the last weights continue. Nearer readings have more influence.</p>
-<p>Hourly dots show the highlighted path. Select a dot for conditions. The hollow ring estimates the present position. Faint paths show model disagreement. The separate coastal tally uses the original 27 wind and current variations.</p></details><hr style="border:1px solid #254457"><small>FIRST COAST CONTACT</small><h2 id=land>Waiting for conditions</h2><div id=places></div><p id=caption class=note></p>
-<details><summary>What if the wind changes?</summary><p>Wind speed (kn) <input id=kn type=number min=0 max=100 value=20><br>From (°) <input id=dir type=number value=315 min=0 max=360><br>Wind response (%) <input id=rate type=number value=4 min=0 max=20><br>Current (%) <input id=flow type=number value=100 min=0 max=200></p><button onclick="scenario=true;draw()">Simulate</button><button onclick="scenario=false;draw()">Reset</button></details><p class=note>Simulation applies constant wind and available hourly currents. It never changes the learning log.</p></section></div>
-<article><div id=wxhead><h2>Upcoming weather</h2><div id=periods></div></div><div class=note id=legend>At the latest GPS position · UTC</div><div id=summary></div><div id=strip>Waiting for conditions…</div><details><summary>Detailed conditions and sea level</summary><div id=conditions></div></details></article>
-<article><h2>Progress towards Guernsey</h2><div id=progress></div></article><article><h2>Forecast performance</h2><div id=learning></div><div id=skills></div><p class=note>Mean miss in km by elapsed time since forecast issue. Each column accepts fixes within 45 minutes of target (30 minutes at 1h). Up to 40 recent forecasts per cell. Hover for direction and speed errors. Overlapping forecasts can share an observation. Scores use free drift before shore clipping.</p><details><summary>Last 100 logged fixes • UTC</summary><div id=log></div></details></article>
-<p class=note>Experimental drift estimates only. The hand-drawn Guernsey outline omits reefs and other islands. First intersection does not guarantee beaching. Marine currents include tides and wave effects at roughly 8 km resolution. Weather is sampled at one location. GPS times assumed UTC. <a href="https://educationalpassages.org/boats/miadventurer/">Educational Passages</a> · <a href="https://open-meteo.com/en/docs/marine-weather-api">Open-Meteo</a> · Météo-France / Copernicus Marine · ECMWF · NOAA · DWD</p>
-<script>
-const $=id=>document.getElementById(id),M=$('map'),R=Math.PI/180,coast=[[-2.674,49.435],[-2.667,49.442],[-2.655,49.448],[-2.668,49.452],[-2.659,49.455],[-2.65,49.466],[-2.638,49.464],[-2.623,49.467],[-2.609,49.473],[-2.594,49.483],[-2.586,49.492],[-2.568,49.5],[-2.555,49.509],[-2.526,49.51],[-2.5,49.494],[-2.537,49.457],[-2.526,49.424],[-2.57,49.421],[-2.642,49.421],[-2.674,49.435]],names=['Pleinmont','Rocquaine','L’Eree','L’Eree','Perelle','Fort Richmond','Vazon','Vazon','Cobo','Grandes Rocques','Port Soif','Northwest','North','Northeast','East','Southeast','South','South','Southwest']
-let D,F,P,z=10,centre,scenario=false,drag,last
-const date=t=>new Date(t*1000).toISOString().slice(0,16).replace('T',' '),dist=([x,y],[a,b])=>111.2*Math.hypot((x-a)*Math.cos(y*R),y-b),sub=(a,b)=>a.map((x,i)=>x-b[i]),cross=([a,b],[c,d])=>a*d-b*c,lerp=(a,b,q)=>a.map((x,i)=>x+(b[i]-x)*q)
-function hit(line){
- for(let j=1;j<line.length;j++){
- let a=line[j-1],v=sub(line[j],a),best=2,index
- for(let i=0;i<names.length;i++){let w=sub(coast[i+1],coast[i]),r=sub(coast[i],a),den=cross(v,w),t=cross(r,w)/den,u=cross(r,v)/den
- if(t>=0&&t<=1&&u>=0&&u<=1&&t<best){best=t;index=i}}
- if(index!=null)return {name:names[index],h:j-1+best,line:[...line.slice(0,j),lerp(a,line[j],best)]}
- }return {line}
+*{box-sizing:border-box}body{background:linear-gradient(145deg,#103344,#051522 50%);color:#edf6fa;font:15px/1.5 system-ui;margin:auto;max-width:1380px;padding:2.5vw;font-variant-numeric:tabular-nums}
+h1,h2,p{margin:4px 0 10px}h1{font-size:clamp(29px,4vw,46px);letter-spacing:-2px}h2{font-size:19px}small,a,summary{color:#66e4ce}small{letter-spacing:1.7px;font-weight:700}article,.card{background:#102938;border:1px solid #29485a;border-radius:16px;padding:16px;min-width:0;margin:8px 0}header,.bar{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap}.cards,main,.two{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}main{grid-template-columns:1.85fr 1fr}.two{grid-template-columns:1fr 1fr}.card strong{display:block;font-size:23px}button,input,select{background:#193c50;border:1px solid #456273;color:white;border-radius:8px;font:inherit;padding:7px;margin:3px;max-width:100%}input{width:70px}button,select,summary{cursor:pointer}button:hover,button.on{background:#69dfcc;color:#092632}#map{height:510px;border-radius:12px;background:#123246;margin:10px 0}.muted,footer{font-size:13px;color:#b1c8d5}b,#notice{color:#ffd47b}.scroll{overflow:auto}table{width:100%;border-collapse:collapse;font-size:14px}td,th{white-space:nowrap;padding:8px;border-bottom:1px solid #28485a;text-align:right}td:first-child,th:first-child{position:sticky;left:0;background:#102938;text-align:left}summary{padding:9px 0}.leaflet-container img.leaflet-tile{filter:saturate(.65) brightness(.8)}.arrow{display:inline-block;font-size:23px;color:#69dfcc;width:30px;text-align:center}.leaflet-popup-content{color:#112433}#ranking{max-height:440px;overflow:auto}.leaflet-control-attribution{font-size:10px}#weather td{min-width:97px}.route{display:inline-block;padding:5px;font-size:13px}#brief{border-left:3px solid #68decc;padding:8px 12px;margin:10px 0}
+@media(max-width:860px){main,.two{display:block}.cards{grid-template-columns:1fr 1fr;gap:6px}.card,article{padding:11px}.card strong{font-size:18px}#map{height:410px}.card{margin:2px 0}button,select{font-size:13px}body{font-size:14px}}
+</style>
+<header><div><small>CHANNEL ISLANDS　/　V1.4</small><h1>MI Adventurer</h1></div><div><button id=alerts>Tab alerts</button><button onclick="navigator.clipboard.writeText(location.href).then(()=>this.textContent='Link copied')">Share</button></div></header>
+<div id=statusText class=muted>Reading GPS…</div><div id=notice></div><div id=metrics class=cards></div><div id=brief></div>
+<main><article><div class=bar><div><button onclick="frame('auto')">Track</button><button onclick="frame('all')">Islands</button><button onclick="frame('world')">Voyage</button></div><select id=horizon><option>3</option><option>6</option><option selected>12</option><option>24</option><option>48</option></select> hours ahead</div>
+<div id=map></div><div id=key></div><div id=detail class=muted></div>
+<details><summary>Replay a scored forecast</summary><select id=replay></select><div id=result></div><p class=muted>Orange shows the forecast available then. Green joins recorded fixes. A dotted red line marks the miss. Return to Live to exit replay.</p></details>
+<details><summary>What if the wind changes?</summary>Knots <input id=kn value=20 type=number min=0 max=100> From ° <input id=dir value=320 type=number min=0 max=360> Wind % <input id=rate value=4 type=number min=0 max=15> Flow % <input id=flow value=50 type=number min=0 max=200><button id=simulate>Overlay</button><button onclick="sim=false;draw()">Clear</button><p class=muted>White line uses constant wind with forecast flow. Saved forecasts and scores are unaffected.</p></details>
+</article><article><small>FIRST CONTACT</small><h2 id=landing>Waiting for fresh data</h2><div id=ranking></div><div id=rock class=muted></div><p class=muted id=quality></p><details><summary>How to read the results</summary>Each of 27 wind and current scenarios starts at the same estimated position. We count its first intersection with a modelled island or rock. The range covers earliest to latest contact in UTC. Counts are sensitivity results, not probabilities. Now measures distance from the current estimate to the shoreline. Mainland France, drying rocks, surf and refloating are not fully represented.</details></article></main>
+<article><div class=bar><h2>Marine outlook</h2><select id=period><option>6</option><option selected>12</option><option>24</option><option>48</option></select></div><div id=wxnote></div><div id=weather class=scroll></div><p class=muted>UTC · arrows show movement. Wind is labelled by origin. Flow includes tides and wave drift. Conditions use the sea grid near the last GPS fix. Scroll across for later hours.</p></article>
+<div class=two><article><h2>Progress by island</h2><select id=target></select><div class=scroll id=movement></div><p class=muted>Positive = closer. Interpolated between timed reports up to three hours apart. The two longest intervals approximate tidal cycles.</p></article>
+<article><h2>GPS reporting delay</h2><div id=delay></div><details><summary>Position history</summary><div id=history class=scroll style="max-height:330px"></div></details><a href="/gps-status">Collector diagnostics</a> · <a href="/data" download="MI-Adventurer.json">Download data</a></article></div>
+<article><div class=bar><h2>Prediction accuracy</h2><select id=mode><option value=live>From issue time</option><option value=fix>From GPS time</option></select></div><div id=score class=scroll></div><div id=explain></div><details><summary>Forecast logic and limitations</summary><p>First we model movement from the confirmed fix to issue time. All forward routes restart at that estimate. The blend uses recent forecast errors by lead time, gradually replacing initial assumptions over ten scores. The 24h weights continue beyond 24h. Course and adaptive require two confirmed fixes within six hours.</p><p>Combined uses 4% downwind plus full surface flow. Half uses 4% plus half flow. Learned fits downwind response from recent timed movements after subtracting half the modelled flow. Adaptive applies a fading velocity correction. None establish sail condition. The shaded area spans model positions and carries no confidence percentage.</p><p>Scores use free drift and fixes later than forecast issue. Tolerance is ±30 minutes at 1h and ±45 minutes otherwise. A GPS-based score includes the time spent reconstructing the track. Overlapping forecasts can share observations. Direction and speed are estimated from the same origin as each prediction.</p></details></article>
+<footer>Experimental drift model · UTC · Not for navigation or recovery decisions. <a href="https://educationalpassages.org/boats/miadventurer/">Educational Passages</a> · <a href="https://open-meteo.com/">Open-Meteo</a> · Météo-France / Copernicus Marine · ECMWF · DWD · NOAA · <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors, ODbL</a></footer>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script><script src="/islands.js"></script><script>
+const $=s=>document.getElementById(s),R=Math.PI/180,H=3600,now=()=>Date.now()/1000,fmt=t=>new Date(t*1000).toISOString().slice(5,16).replace('T',' '),clock=t=>fmt(t).slice(-5),ll=p=>[p[1],p[0]],km=d=>d.toFixed(1)+' km',age=t=>Math.round((now()-t)/60)+' min',mean=a=>a.reduce((s,v)=>s+v,0)/a.length
+function dist(a,b){return 111.2*Math.hypot((b[0]-a[0])*Math.cos(a[1]*Math.PI/180),b[1]-a[1])}
+const sub=(a,b)=>[a[0]-b[0],a[1]-b[1]],mix=(a,b,t)=>a.map((x,i)=>x+(b[i]-x)*t),cross=(a,b)=>a[0]*b[1]-a[1]*b[0],comp=a=>'N NNE NE ENE E ESE SE SSE S SSW SW WSW W WNW NW NNW'.split(' ')[Math.round((a+720)%360/22.5)%16],bearing=(a,b)=>Math.atan2((b[0]-a[0])*Math.cos(a[1]*R),b[1]-a[1])/R
+const table=(head,rows)=>'<table><tr>'+head.map(v=>'<th>'+v+'</th>').join('')+'</tr>'+rows.map(r=>'<tr>'+r.map(v=>'<td>'+v+'</td>').join('')+'</tr>').join('')+'</table>'
+let D,F,P,origin,start,sim=false,layer,map,points=[],currentEdges,groups,active,first=true
+if(window.L){map=L.map('map').setView([49.4,-2.35],9);L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'© OpenStreetMap contributors',maxZoom:18}).addTo(map);layer=L.layerGroup().addTo(map)}else $('map').textContent='Map library unavailable. Reload to retry.'
+function prepare(){
+ if(currentEdges===edges)return
+ groups={}
+ for(const [a,b,n] of edges){
+ const v=sub(b,a),s=v[0]**2*.425+v[1]**2
+ if(s)(groups[n]??=[]).push([a,b,v,s])
+ }
+ currentEdges=edges
 }
-function project([x,y]){let n=256*2**z;return [(x+180)/360*n,(1-Math.asinh(Math.tan(y*R))/Math.PI)*n/2]}
-let focusRoute=-1
-const colors=['#ffcc60','#79bfff','#f99bda']
-function topKeys(){return F?['Blend','Observed','Combined'].filter(k=>F.models[k]):[]}
-const titles={Blend:'Best estimate',Observed:'Last GPS course',Combined:'Wind + flow'}
-function near(p){return Math.min(...coast.slice(1).map((b,i)=>{const a=coast[i],v=sub(b,a),u=sub(p,a),k=Math.cos(p[1]*R)**2;return dist(p,lerp(a,b,Math.max(0,Math.min(1,(u[0]*v[0]*k+u[1]*v[1])/(v[0]**2*k+v[1]**2))))) }))}
-function bearingOf(a,b){return (Math.atan2((b[0]-a[0])*Math.cos(a[1]*R),b[1]-a[1])/R+360)%360}
-function explain(k,i){
- const p=F.models[k][i],r=F.rows[i],spread=Math.max(...Object.values(F.models).map(l=>dist(p,l[i])))
- $('point').textContent=date(D.t+i*3600)+' UTC · '+titles[k]+' · '+p[1].toFixed(4)+', '+p[0].toFixed(4)+' · ~'+near(p).toFixed(1)+' km offshore · Wind from '+compass(r[1])+' '+Math.round(r[0]/1.852)+' kn · Flow to '+compass(r[4])+' '+(r[3]/1.852).toFixed(1)+' kn · Farthest model '+spread.toFixed(1)+' km away'
+function near(p,n){
+ let min=Infinity
+ for(const [a,b,v,s] of groups[n]||[]){
+ const x=p[0]-a[0],y=p[1]-a[1],t=Math.min(1,Math.max(0,(x*v[0]*.425+y*v[1])/s))
+ min=Math.min(min,(x-t*v[0])**2*.425+(y-t*v[1])**2)
+ }
+ return 111.2*Math.sqrt(min)
 }
-function fit(all){if(!D)return
-let pts=all?D.p:[P,...coast,...(F?topKeys().flatMap(k=>hit(F.models[k].slice(0,+$('hours').value+1)).line):[])];for(z=13;z>=1;z--){let a=pts.map(project),x=a.map(p=>p[0]),y=a.map(p=>p[1]),w=Math.max(...x)-Math.min(...x),h=Math.max(...y)-Math.min(...y);centre=[Math.min(...x)+w/2,Math.min(...y)+h/2];if(w<M.clientWidth*.85&&h<M.clientHeight*.85)break}draw()}
-function zoom(k){if(!centre||z+k<1||z+k>16)return;z+=k;centre=centre.map(x=>x*2**k);draw()}
-M.onpointerdown=e=>{M.setPointerCapture(e.pointerId);drag=[e.clientX,e.clientY]}
-M.onpointermove=e=>{if(drag&&centre){centre=[centre[0]+drag[0]-e.clientX,centre[1]+drag[1]-e.clientY];drag=[e.clientX,e.clientY];draw()}}
-M.onlostpointercapture=()=>drag=null
+const nearest=p=>Object.keys(groups).map(n=>[n,near(p,n)]).sort((a,b)=>a[1]-b[1])[0]
+function hit(l){
+ for(let i=1;i<l.length;i++){
+ const a=l[i-1],b=l[i],v=sub(b,a),x=Math.min(a[0],b[0]),y=Math.min(a[1],b[1]),u=Math.max(a[0],b[0]),z=Math.max(a[1],b[1])
+ let best=2,name
+ for(const [c,d,n] of edges){
+ if((c[0]<x&&d[0]<x)||(c[0]>u&&d[0]>u)||(c[1]<y&&d[1]<y)||(c[1]>z&&d[1]>z))continue
+ const w=sub(d,c),den=cross(v,w)
+ if(!den)continue
+ const r=sub(c,a),q=cross(r,v)/den,t=cross(r,w)/den
+ if(q>=0&&q<=1&&t>=0&&t<=1&&t<best){best=t;name=n}
+ }
+ if(name)return {name,h:i-1+best,line:[...l.slice(0,i),mix(a,b,best)]}
+ }return {line:l}
+}
+function line(l,color,weight=3,dashArray='',opacity=1){if(map&&l.length)L.polyline(l.map(ll),{color,weight,dashArray,opacity}).addTo(layer)}
+function dot(p,color,text,radius=6){if(map)L.circleMarker(ll(p),{radius,color:'#102332',weight:1.5,fillColor:color,fillOpacity:1}).bindPopup(text).addTo(layer)}
+function frame(type){if(!map||!D)return;let pts=type==='world'?D.p:type==='all'?[P,[-2.78,48.94],[-1.97,49.77]]:points;if(pts.length)map.fitBounds(pts.map(ll),{padding:[30,30],maxZoom:12})}
+function pathFrom(l){
+ const h=Math.max(0,(start-F.issued)/H),i=Math.floor(h),out=[]
+ for(let j=0;j<=+$('horizon').value&&i+j<l.length;j++)out.push(mix(l[i+j],l[i+j+1]||l[i+j],h-i))
+ return out}
 function draw(){
- if(!D||!centre)return
- let W=M.clientWidth,H=M.clientHeight,X=centre[0]-W/2,Y=centre[1]-H/2,xy=p=>sub(project(p),[X,Y]),s='',h=+$('hours').value
- let keep=new Set()
- for(let i=Math.floor(X/256);i<=(X+W)/256;i++)for(let j=Math.floor(Y/256);j<=(Y+H)/256;j++){
- if(Math.min(i,j)<0||Math.max(i,j)>=2**z)continue
- let id='tile-'+z+'-'+i+'-'+j,img=$(id);keep.add(id)
- if(!img){img=new Image(256,256);img.id=id;img.onerror=()=>img.hidden=true;img.src='https://tile.openstreetmap.org/'+z+'/'+i+'/'+j+'.png';M.prepend(img)}
- img.style.left=i*256-X+'px';img.style.top=j*256-Y+'px'}
- M.querySelectorAll('img').forEach(i=>{if(!keep.has(i.id))i.remove()})
- let path=(p,c,w,extra='')=>s+='<polyline fill="none" stroke="'+c+'" stroke-width="'+w+'" points="'+p.map(xy).join(' ')+'" '+extra+'/>'
- path(D.p,'#55f3d6',2.6)
- let lines=[],key=F?.best
- if(scenario&&h){let l=[P];for(let i=0;i<h;i++){let [x,y]=l.at(-1),r=F?.rows[i],c=(r?.[3]||0)*+$('flow').value/100,f=(r?.[4]||0)*R,w=-1.852*+$('kn').value*+$('rate').value/100,a=+$('dir').value*R;l.push([x+(w*Math.sin(a)+c*Math.sin(f))/(111.2*Math.cos(y*R)),y+(w*Math.cos(a)+c*Math.cos(f))/111.2])}lines=[hit(l)]}
- else if(F&&h){lines=Object.keys(F.paths).filter(k=>k!='Course').sort((a,b)=>Number(b===key)-Number(a===key)).map(k=>hit(F.paths[k].slice(0,h+1)))
- let old=D.runs[1];if(old&&$('prior').checked)path(hit((old.models?.Blend||old.paths[old.best]).slice(0,h+1)).line,'#b6c6d2',2,'stroke-dasharray="4 6"')}
- let hits=lines.filter(l=>l.name),counts={}
- for(let l of hits)counts[l.name]=(counts[l.name]||0)+1
- $('land').textContent=!lines.length?'No projection displayed':scenario?'What if • '+(hits[0]?.name||'No contact'):hits.length+' of '+lines.length+' paths within '+h+'h'
- $('places').innerHTML=Object.entries(counts).sort((a,b)=>b[1]-a[1]).map(([n,v])=>n+' · '+v+'<br>').join('')+(hits.length?'Earliest model contact<br>'+date(D.t+3600*Math.min(...hits.map(l=>l.h)))+' UTC':'')
- $('caption').textContent=scenario?'Hypothetical from GPS time. '+(F?'':'No currents available.'):F?'Main path uses '+key.split('/')[0]+'% wind, '+(+key.split('/')[1]*100)+'% current and '+key.split('/')[2]+'° offset. Counts are sensitivity scenarios, not probabilities.':'Waiting for fresh GPS and weather. Try a wind scenario.'
- const keys=topKeys()
- if(!scenario&&keys.length===2)colors[1]='#f99bda';else colors[1]='#79bfff'
- const show=scenario?lines:h?keys.map(k=>hit(F.models[k].slice(0,h+1))):[]
- $('point').textContent=''
- $('routekey').innerHTML=show.map((l,i)=>'<span style="color:'+colors[i]+'"> ━ '+(scenario?'What if':titles[keys[i]])+'</span>').join(' ')
- $('routes').innerHTML=!show.length?'Select a forecast horizon when conditions are available.':scenario?'What if active • reset to compare routes': '<h2>'+'Compare paths'+'</h2><div class=note>From '+date(D.t)+' UTC · select to highlight</div>'+show.map((l,i)=>{
- const k=keys[i],end=l.line.at(-1),[dx,dy]=sub(end,P)
- const result=l.name?l.name+' · '+date(D.t+l.h*3600)+' UTC':dist(end,P).toFixed(1)+' km '+compass(Math.atan2(dx*Math.cos(P[1]*R),dy)/R)+' · no contact'
- return '<button class=route style="--ink:'+colors[i]+'" aria-pressed="'+(focusRoute===i)+'" onclick="focusRoute=focusRoute==='+i+'?-1:'+i+';draw()"><strong>'+titles[k]+'</strong><br>'+result+'</button>'
- }).join('')
- if(!scenario&&show.length)$('caption').textContent='All 27 scenarios count equally. Times are measured from the GPS fix.'
- const chosen=scenario?0:focusRoute>=show.length?-1:focusRoute
- if(!scenario&&F&&h){
- for(const l of Object.values(F.models))path(hit(l.slice(0,h+1)).line,'#d8e3f855',2)
- const age=(Date.now()/1000-D.t)/3600,j=Math.floor(age),l=F.models.Blend
- if(age<=h&&age<(show[0].h??49)){const [a,b]=xy(lerp(l[j],l[j+1],age-j));s+='<circle cx="'+a+'" cy="'+b+'" r="11" fill="none" stroke="#ffcc60" stroke-width="3"/>'}
+ if(!D)return
+ layer?.clearLayers()
+ const h=+$('horizon').value,old=D.replay?.find(r=>r.issued+'-'+r.lead===$('replay').value)
+ $('result').textContent='';points=[P,centres.find(x=>x[0]===nearest(P)[0])[1]]
+ line(D.p,'#008f83',4);dot(P,'#ff5155','Confirmed '+fmt(D.t)+' UTC',8)
+ $('quality').textContent=quality
+ $('key').textContent='Red = confirmed GPS · Green = recorded track'
+ $('detail').textContent='';$('rock').textContent=''
+ if(!F){$('landing').textContent='Waiting for fresh forecasts';$('ranking').innerHTML=table(['Island','From GPS'],Object.keys(groups).map(n=>[n,near(P,n)]).sort((a,b)=>a[1]-b[1]).map(([n,d])=>[n,km(d)]));return}
+ const fan=F.fan.map(l=>hit(pathFrom(l))),blend=hit(pathFrom(F.paths.Blend)),count=fan.filter(r=>r.name).length
+ $('landing').textContent=count+' of 27 routes reach shore'
+ const rows=Object.keys(groups).map(n=>{
+ const hits=fan.filter(r=>r.name===n).map(r=>r.h).sort((a,b)=>a-b),t=i=>fmt(start+hits[i]*H)
+ return [n,hits.length,near(origin,n),hits.length?t(0)+(hits.length>1?' – '+t(hits.length-1):''):'—']
+ }).sort((a,b)=>b[1]-a[1]||a[2]-b[2])
+ $('ranking').innerHTML=table(['Island','Hits','Now','UTC window'],rows.map(([n,k,d,t])=>[n,k||'–',km(d),t]))+'<p>'+ (27-count)+' paths miss all mapped shores.</p>'
+ $('rock').textContent='Reef watch · '+Object.entries(reefs).map(([n,c])=>[n,Math.min(...blend.line.map(p=>dist(c,p)))]).sort((a,b)=>a[1]-b[1]).slice(0,2).map(([n,v])=>n+' '+km(v)).join(' · ')+' from nearest hourly best estimate to group centre.'
+ if(old){
+ const actual=D.p.slice(D.p.findLastIndex(p=>dist(p,D.fixes.find(f=>f[0]===old.base)?.slice(1)||P)<.01))
+ const target=D.fixes.find(f=>f[0]===old.t)?.slice(1)
+ if(target){const end=actual.findIndex(p=>dist(p,target)<.01)
+ layer?.clearLayers();line(end>=0?actual.slice(0,end+1):[target],'#008f83',4);line(old.path,'#ff9820',4);line([target,old.path.at(-1)],'#d12d39',3,'5 4');dot(target,'#e63743',fmt(old.t));points=[target,...old.path,actual[0]]
+ $('result').textContent=km(old.miss)+' error';$('key').textContent='REPLAY · '+fmt(old.issued)+' → '+fmt(old.t)+' UTC · '+km(old.miss)+' miss. Other panels stay live.';return}
  }
-
- show.map((l,i)=>i).sort((a,b)=>Number(a===chosen)-Number(b===chosen)).forEach(i=>{
- let l=show[i],opacity=chosen<0||chosen===i?1:.22
- path(l.line,colors[i],i===chosen?5:3,'opacity="'+opacity+'" stroke-dasharray="'+['none','10 5','3 5'][i]+'"')
- if(!scenario&&i===Math.max(0,chosen))l.line.slice(1,-1).forEach((p,j)=>{
- const [a,b]=xy(p);s+='<circle style="pointer-events:all;cursor:pointer" onpointerdown="event.stopPropagation()" onclick="explain(&quot;'+keys[i]+'&quot;,'+(j+1)+')" cx="'+a+'" cy="'+b+'" r="5" fill="'+colors[i]+'" stroke="#0b2637"/>'
- })
- let [a,b]=xy(l.line.at(-1));s+='<g opacity="'+opacity+'"><circle cx="'+a+'" cy="'+b+'" r="10" fill="'+colors[i]+'"/><text x="'+a+'" y="'+(b+4)+'" text-anchor="middle" fill="#082031" font-size="12" font-weight="bold">'+(i+1)+'</text></g>'
- })
- let [x,y]=xy(P);s+='<circle cx="'+x+'" cy="'+y+'" r="7" stroke="white" stroke-width="3" fill="#fa5360"/>'
- M.querySelector('svg')?.remove();M.insertAdjacentHTML('beforeend','<svg>'+s+'</svg>')
+ const models=Object.values(F.paths).map(l=>hit(pathFrom(l)).line)
+ if(map)for(let j=1;j<blend.line.length;j++){
+ const radius=Math.max(...models.map(l=>dist(l[Math.min(j,l.length-1)],blend.line[j])))*1000
+ L.circle(ll(blend.line[j]),{radius,stroke:false,fillColor:'#276d9e',fillOpacity:.045,interactive:false}).addTo(layer)}
+ line([P,origin],'#e6b448',2,'4 5')
+ for(const [k,color,dash] of [['Course','#1661af','6 5'],['Combined','#a31b94','3 6'],['Blend','#ffa917','']]){
+ if(!F.paths[k])continue
+ const r=hit(pathFrom(F.paths[k]));line(r.line,color,k==='Blend'?4:3,dash)
+ if(k!=='Course')points.push(...r.line)
+ if(k==='Blend')r.line.forEach((p,i)=>{let w=F.rows[Math.floor((start-F.issued)/H)+i];dot(p,color,fmt(start+H*(i===r.line.length-1?(r.h??i):i))+' UTC<br>'+p[1].toFixed(4)+', '+p[0].toFixed(4)+'<br>'+km(nearest(p)[1])+' to '+nearest(p)[0]+'<br>Wind '+comp(w[1])+' '+Math.round(w[0]/1.852)+' kn · Flow '+comp(w[4])+' '+(w[3]/1.852).toFixed(1)+' kn',i?4:7)})
+ }
+ if(sim){let l=[origin];for(let i=0;i<h;i++){const r=F.rows[Math.floor((start-F.issued)/H)+i];if(!r)break
+ const f=r[4]*R,c=r[3]*+$('flow').value/100,w=-1.852*+$('kn').value*+$('rate').value/100,a=+$('dir').value*R,[x,y]=l.at(-1)
+ l.push([x+(c*Math.sin(f)+w*Math.sin(a))/(111.2*Math.cos(y*R)),y+(c*Math.cos(f)+w*Math.cos(a))/111.2])}
+ const r=hit(l);line(r.line,'white',4);points.push(...r.line);$('detail').textContent='What if · '+(r.name?r.name+' '+fmt(start+r.h*H):'No contact')+' · '}
+ $('key').innerHTML='<b>● Gold · estimate now and forecast</b>　<span style="color:#79bfff">Blue · course</span>　<span style="color:#f6afe8">Purple · wind + flow</span><br>Red · GPS　Green · track　Shading · model spread'
+ $('detail').textContent+='Best path · '+(blend.name?blend.name+' at '+fmt(start+blend.h*H)+' UTC':'No mapped contact in '+(blend.line.length-1)+'h')+' · Tap a gold dot for conditions.'
 }
-const table=(heads,rows)=>'<table><tr>'+heads.map(h=>'<th>'+h+'</th>').join('')+'</tr>'+rows.map(r=>'<tr>'+r.map(v=>'<td>'+v+'</td>').join('')+'</tr>').join('')+'</table>'
- const signed=v=>(v>0?'+':'')+v.toFixed(1)+' km'
-async function load(){try{
+function movement(){
+ const n=$('target').value
+ $('movement').innerHTML=table(['Period','Net movement','Closer'],[1,3,6,12+25/60,24+50/60].map((h,i)=>{
+ const label=['1h','3h','6h','12h 25m','24h 50m'][i],t=D.t-h*H,j=D.fixes.findIndex(f=>f[0]<=t)
+ if(j<1)return [label,'—','—']
+ const a=D.fixes[j],b=D.fixes[j-1]
+ if(b[0]-a[0]>10810&&a[0]!==t)return [label,'Gap','—']
+ const p=mix(a.slice(1),b.slice(1),(t-a[0])/(b[0]-a[0])),v=near(p,n)-near(P,n)
+ return [label,km(dist(p,P))+' '+comp(bearing(p,P)),(v>0?'+':'')+km(v)]
+ }))
+}
+function weather(){
+ if(!F){$('weather').textContent='Waiting for fresh conditions';$('wxnote').textContent='';return}
+ const off=Math.max(0,Math.floor((start-F.issued)/H)),r=F.rows.slice(off,off+Number($('period').value))
+ const arrow=a=>'<span class=arrow style="transform:rotate('+a+'deg)">↑</span>',kn=x=>(x/1.852).toFixed(1)
+ const gust=Math.max(...r.map(x=>x[2])),time=i=>clock(F.issued+(off+i)*H),turn=r.findIndex(x=>Math.cos((x[4]-r[0][4])*R)<0)
+ $('wxnote').textContent='Peak gust '+kn(gust)+' kn at '+time(r.findIndex(x=>x[2]===gust))+(turn>0?' · Flow turns over 90° by '+time(turn):'')+' · hour containing issue time and subsequent hours'
+ $('weather').innerHTML=table(['UTC',...r.map((_,i)=>fmt(F.issued+(off+i)*H).slice(3,9)+'00')],Object.entries({
+ 'Wind from':x=>arrow(x[1]+180)+comp(x[1]),'Wind kn':x=>kn(x[0]),'Gust kn':x=>'<b>'+kn(x[2])+'</b>','Flow to':x=>arrow(x[4])+comp(x[4]),'Flow kn':x=>kn(x[3]),'Waves m':x=>x[5]??'—','Sea level m':x=>x[7]??'—','Boat to':(_,i)=>{const l=F.paths.Blend,j=i+off;if(!l[j+1])return '—';const a=bearing(l[j],l[j+1]);return arrow(a)+comp(a)}
+ }).map(([k,v])=>[k,...r.map(v)]))
+}
+function scores(){
+ const mode=$('mode').value,leads=[1,3,6,12,24],skill=D.skill||{}
+ $('score').innerHTML=table(['Model',...leads.map(n=>n+'h'),'1h weight'],['Blend','Course','Wind','Flow','Combined','Half','Learned','Adaptive'].map(k=>[({Half:'4% + half flow',Learned:'Fitted + half flow',Blend:'Best estimate'})[k]||k,...leads.map(n=>{
+ const a=skill[mode+n]?.[k]||[],dir=a.filter(v=>v[2]!=null)
+ return !a.length?'—':km(mean(a.map(v=>v[1])))+' ('+a.length+')<br><span class=muted>'+(dir.length?Math.round(mean(dir.map(v=>v[2])))+'°':'—')+' / '+mean(a.map(v=>v[3])).toFixed(1)+' kn</span>'
+ }),F?.wt[1][k]?Math.round(F.wt[1][k]*100)+'%':'—']))
+ const e=skill.estimate?.Reconstruction||[]
+ $('explain').textContent='Mean miss (count) · heading / speed error. V1.4 only. '+(e.length?'Reconstruction miss '+km(mean(e.map(x=>x[1])))+' over '+e.length+' matches.':'Reconstruction score awaits delayed fixes within 15 min of forecast issue.')+(F?' Wind response '+(100*F.factor).toFixed(1)+'% · '+(F.samples<4?'initial assumption':F.samples+' recent intervals'):'')
+}
+function render(){
+ if(!D)return
+ prepare();P=D.p.at(-1);start=Math.max(now(),D.live?.issued||0)
+ F=D.live?.base===D.t&&D.active&&start-D.t<86400&&start-D.live.issued<10800?D.live:null
+ if(F){const a=Math.max(0,(start-F.issued)/H),i=Math.max(0,Math.floor(a));origin=mix(F.paths.Blend[i],F.paths.Blend[i+1],Math.max(0,a-i))}else origin=P
+ const [n,d]=nearest(origin)
+ $('statusText').textContent=[D.gps,D.checked?'Checked '+fmt(D.checked):'Archived data',F?'Issued '+fmt(F.issued):D.weather,'UTC'].join(' · ')
+ $('notice').textContent=(start-D.t>7200?'GPS delayed · ':start-D.t>4500?'Ageing fix · ':'')+(D.checked&&start-D.checked>660?'Collector overdue · ':'')+(!F?'Forward forecast unavailable':'')
+ $('metrics').innerHTML=[['GPS · UTC',fmt(D.t),age(D.t)+' old'],['ESTIMATED NOW',F?origin[1].toFixed(3)+'°, '+origin[0].toFixed(3)+'°':'—',F?km(dist(P,origin))+' from GPS':'Awaiting forecast'],['NEAREST · '+(F?'EST.':'GPS'),n,km(d)+' to outline'],['GPS DELAY',D.received?Math.round((D.received-D.t)/60)+' min':'—','Fix to first receipt']].map(([a,b,c])=>'<div class=card><small>'+a+'</small><strong>'+b+'</strong><span class=muted>'+c+'</span></div>').join('')
+ const r=F&&hit(pathFrom(F.paths.Blend))
+ $('brief').textContent=F?(r.name?'Possible first contact with '+r.name+' at '+fmt(start+r.h*H)+' UTC.':'No mapped shore crossing on the best path in '+(r.line.length-1)+'h.')+(F.angle==null?'':' Initial GPS course and wind + flow differ by '+Math.round(F.angle)+'°.'):'Showing last recorded track.'
+ const sel=$('target'),v=sel.value
+ sel.innerHTML=Object.keys(groups).map(k=>'<option>'+k+'</option>').join('')
+ sel.value=groups[v]?v:n
+ const prev=$('replay').value
+ $('replay').innerHTML='<option value="">Live</option>'+(D.replay||[]).map(r=>'<option value="'+r.issued+'-'+r.lead+'">'+fmt(r.issued)+' · '+r.lead+'h · '+km(r.miss)+'</option>').join('')
+ $('replay').value=prev
+ $('delay').innerHTML=table(['GPS UTC','First seen','Lag'],(D.lags||[]).slice(0,5).map(([a,b])=>[fmt(a),fmt(b),Math.round((b-a)/60)+' min']))+'<p>'+D.fixes.length+' timed fixes · '+(D.inferred||[]).length+' intermediate points</p>'
+ $('history').innerHTML=table(['UTC','Latitude','Longitude','Time'],[...D.fixes.map(x=>[...x,'GPS']),...(D.inferred||[]).map(x=>[...x,'Inferred'])].sort((a,b)=>b[0]-a[0]).map(([t,x,y,l])=>[fmt(t),y.toFixed(5),x.toFixed(5),l]))+'Intermediate timestamps assume equal intervals. Excluded from learning.'
+ movement();weather();scores();draw()
+ if(first){frame('auto');first=false}
+}
+let busy=false
+async function load(){
+ if(busy)return;busy=true
+ try{
  let d
- try{d=await (await fetch('/data',{cache:'no-store',signal:AbortSignal.timeout(10000)})).json()}catch{}
- if(!d?.p){
- if(D){$('info').textContent='Update unavailable • retaining previous display';return}
- const seed=await (await fetch('/seed.json')).json()
- d={...seed,gps:'Archived voyage • awaiting first successful collection',weather:'No live forecast',runs:[],fixes:[[seed.t,...seed.p.at(-1)]]}
- }
- if(D&&d.t>D.t&&window.Notification?.permission==='granted'){try{new Notification('MI Adventurer • New fix',{body:date(d.t)+' UTC · '+d.p.at(-1).slice().reverse().map(v=>v.toFixed(4)).join(', ')})}catch{}}
- if(D&&d.t<D.t)return
- D=d;P=d.p.at(-1);let f=d.runs[0],age=Date.now()/1000-d.t
- F=f?.models&&f.t===d.t&&age>=0&&age<86400&&Date.now()/1000-f.issued<10800?f:null
- if(d.checked)d.gps+=' • Fix '+date(d.t)+' UTC • Last successful check '+date(d.checked)+' UTC'+(d.received?' • First seen '+date(d.received)+' UTC':'')+(d.sourceAge!=null?' • Source cache age '+d.sourceAge+'s':'')+(Date.now()/1000-d.checked>660?' • CHECK OVERDUE':'')
- $('info').textContent=d.gps+(d.next?' • Next GPS check '+date(d.next)+' UTC • ':' • ')+d.weather
- $('alert').textContent=(age>21600?'GPS older than six hours. ':'')+(!d.active?'Inactive marker. ':'')+(F?'Forecast retrieved '+date(F.issued)+' UTC':'No current automatic projection')
- let nearest=Math.min(...coast.slice(1).map((b,i)=>{let a=coast[i],v=sub(b,a),u=sub(P,a),k=.42;return dist(P,lerp(a,b,Math.max(0,Math.min(1,(u[0]*v[0]*k+u[1]*v[1])/(v[0]**2*k+v[1]**2))))) }))
- let q=d.fixes[1],leg=sub(P,d.p.at(-2))
- const bearing=(Math.atan2(leg[0]*.65,leg[1])/R+360)%360
- $('metrics').innerHTML=[['GPS FIX · UTC',date(d.t).slice(11),date(d.t).slice(0,10)],['GUERNSEY','~'+nearest.toFixed(1)+' km','Approx. to coast'],['LAST LEG',leg.some(Boolean)?compass(bearing)+' · '+Math.round(bearing)+'°':'Stationary',q?(dist(P,q.slice(1))*3600/(d.t-q[0])/1.852).toFixed(2)+' kn between fixes':'Awaiting speed'],['WIND FROM',F?compass(F.rows[Math.max(0,Math.floor(Date.now()/3600000)-Math.floor(d.t/3600))][1]):'—',F?'At latest GPS location':'Awaiting forecast']].map(([a,b,c])=>'<div class=metric><small>'+a+'</small><strong>'+b+'</strong><div class=note>'+c+'</div></div>').join('')
- $('info').textContent+=' • '+P[1].toFixed(5)+'°, '+P[0].toFixed(5)+'°'
- weatherView()
- const leads=[1,3,6,12,24]
-
- $('progress').innerHTML=table(['Interval','Net displacement','Closer to coast'],[1,3,6,12+25/60,24+50/60].map((h,i)=>{
- const t=d.t-h*3600,label=['1 hour','3 hours','6 hours','12h 25m','24h 50m'][i],j=d.fixes.findIndex(x=>x[0]<=t)
- if(j<1)return [label,'Awaiting history','—']
- const a=d.fixes[j],b=d.fixes[j-1]
- if(b[0]-a[0]>10800&&a[0]!==t)return [label,'Gap over 3h','—']
- const from=lerp(a.slice(1),b.slice(1),(t-a[0])/(b[0]-a[0]))
- return [label,dist(from,P).toFixed(1)+' km '+compass(bearingOf(from,P)),signed(near(from)-near(P))]
- }))+'<p class=note>Interpolated between timed fixes. Positive values mean closer. The two longest intervals approximate tidal cycles.</p>'
- $('brief').textContent='Waiting for V1.3 forecast or fresh GPS. Saved positions remain visible.'
- if(F){
- const l=F.models.Blend,contact=hit(l.slice(0,25)),diff=near(P)-near(l[3]),angle=F.angle
- $('brief').innerHTML='<small>GUERNSEY APPROACH · FROM GPS TIME</small><h2>'+(contact.name?'Possible contact near '+contact.name+' · '+date(d.t+contact.h*3600)+' UTC':'Best estimate misses Guernsey over 24h')+'</h2>'+(contact.h<=3?'Model reaches the coast within three hours.':Math.abs(diff).toFixed(1)+' km '+(diff>=0?'closer':'farther away')+' after three hours.')+' '+(angle==null?'Awaiting a usable GPS leg.':(angle>=90?'<b>Opposing movement</b>':angle>=45?'Courses diverge':'Broad agreement')+' · '+Math.round(angle)+'° between observed course and initial wind + flow projection.')+'<br><span class=note>Gold ring = estimated now where available · Red = GPS · Select an hourly dot for details.</span>'
- }
- $('learning').textContent='Each cell shows mean miss in km and sample count. Weights apply to the first step from the fix.'
- $('skills').innerHTML=table(['Model',...leads.map(n=>n+'h'),'Weight'],['Observed','Wind','Current','Combined','Adaptive','Blend'].map(k=>[k,...leads.map(n=>{
- const a=d.scores?.[n]?.[k]||[]
- const avg=i=>{const r=a.filter(x=>x[i]!=null);return r.length?(r.reduce((v,x)=>v+x[i],0)/r.length).toFixed(2):'—'}
- return a.length?'<span title="Heading '+avg(2)+'° · speed '+avg(3)+' kn">'+avg(1)+' ('+a.length+')</span>':'—'
- }),F?.weights[1][k]!=null?Math.round(F.weights[1][k]*100)+'%':'—']))
- $('log').innerHTML=table(['Time','Longitude','Latitude'],d.fixes.map(([t,x,y])=>[date(t),x,y]))
- if(last!==d.t||(!lastRun&&F)){fit(false);last=d.t}else draw()
- lastRun=F?.issued
- }catch(e){$('info').textContent='Update failed • '+e.message}}
-let range=24
-function compass(d){return 'N NNE NE ENE E ESE SE SSE S SSW SW WSW W WNW NW NNW'.split(' ')[Math.round((d+360)%360/22.5)%16]}
-function arrow(d){return '<span class="arrow" aria-label="towards '+compass(d)+'" style="transform:rotate('+d+'deg)">↑</span>'}
-function weatherView(){
- $('periods').innerHTML=[6,12,24,48].map(n=>'<button aria-pressed="'+(range===n)+'" onclick="range='+n+';weatherView()">'+n+'h</button>').join('')
- const start=Math.floor(Date.now()/3600000)*3600,base=Math.floor(D.t/3600)*3600
- const rows=F?F.rows.map((v,i)=>[base+3600*i,...v]).filter(r=>r[0]>=start&&r[0]<start+3600*range):[]
- $('legend').textContent='At the latest GPS position · UTC · Arrows point where air and water move. Wind labels show where it comes from. Boat movement is free drift before coastal clipping. Scroll sideways for later hours.'+(rows.length&&rows.length<range?' Only '+rows.length+' hours remain in this forecast.':'')
- const fmt=t=>new Date(t*1000).toLocaleString('en-GB',{weekday:'short',hour:'2-digit',minute:'2-digit',timeZone:'UTC'})
- const knot=v=>Math.round(v/1.852)
- const peak=rows.reduce((p,r)=>!p||r[3]>p[3]?r:p,null)
- const shift=rows.find(r=>r[4]>.3&&rows[0][4]>.3&&Math.cos((r[5]-rows[0][5])*R)<0)
- $('summary').textContent=peak?'Peak gust '+knot(peak[3])+' kn at '+fmt(peak[0])+(shift?'  •  Flow turns over 90° from initial direction by '+fmt(shift[0]):''):''
- const move=r=>{const i=(r[0]-base)/3600,l=F.models.Blend;return i<48?[bearingOf(l[i],l[i+1]),near(l[i])-near(l[i+1])]:null}
- if(rows.length){
- const best=rows.filter(r=>move(r)?.[1]>0).sort((a,b)=>move(b)[1]-move(a)[1])[0],low=rows.reduce((a,b)=>a[4]<b[4]?a:b)
- $('summary').textContent+=' · Weakest flow '+fmt(low[0])+(best?' · Strongest approach '+fmt(best[0]):'')
- }
- $('strip').innerHTML=rows.length?table(['UTC',...rows.map(r=>fmt(r[0]))],[
- ['Wind from',...rows.map(r=>arrow(r[2]+180)+compass(r[2]))],
- ['Wind kn',...rows.map(r=>knot(r[1]))],['Gust kn',...rows.map(r=>'<b>'+knot(r[3])+'</b>')],
- ['Flow to',...rows.map(r=>arrow(r[5])+compass(r[5]))],['Flow kn',...rows.map(r=>(r[4]/1.852).toFixed(1))],
- ['Waves m',...rows.map(r=>r[6]??'—')],
- ['Boat to',...rows.map(r=>move(r)?arrow(move(r)[0])+compass(move(r)[0]):'—')],
- ['Closer / h',...rows.map(r=>move(r)?'<span style="color:'+(move(r)[1]>=0?'#6de6ce':'#ffa69d')+'">'+signed(move(r)[1])+'</span>':'—')]
- ]):'Waiting for V1.3 forecast'
- $('conditions').innerHTML=rows.length?table(['UTC','Wind from','Gust','Current to','Waves from','Sea level / MSL'],rows.map(([t,w,r,g,v,a,m,b,l])=>[fmt(t),knot(w)+' kn '+compass(r),knot(g)+' kn',(v/1.852).toFixed(1)+' kn '+compass(a),m==null?'—':m+' m '+(b==null?'':compass(b)),l==null?'—':l+' m'])):'No current weather data'
+ try{d=await (await fetch('/data',{cache:'no-store',signal:AbortSignal.timeout(12000)})).json()}catch{}
+ if(!d?.p){if(D){$('notice').textContent='Refresh failed · last display retained';return}d=await (await fetch('/seed.json')).json();d.gps='Saved voyage'}
+ if(D&&D.t>d.t)return
+ if(D&&D.t<d.t&&window.Notification?.permission==='granted')try{new Notification('MI Adventurer · '+fmt(d.t)+' UTC',{body:d.p.at(-1).slice().reverse().join(', ')})}catch{}
+ D=d;render()
+ }catch(e){$('notice').textContent='Display error · '+e.message}finally{busy=false}
 }
-let lastRun;load();setInterval(()=>{if(!document.hidden)load()},60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)load()});setInterval(()=>{if(D)weatherView()},60000);window.onresize=draw
-</script>
+$('alerts').onclick=async()=>{$('alerts').textContent=window.Notification?'Alerts · '+await Notification.requestPermission():'Unavailable'}
+$('period').onchange=weather;$('mode').onchange=scores;$('target').onchange=movement
+$('simulate').onclick=()=>{if(!F)return;sim=true;$('replay').value='';draw();frame()}
+$('replay').onchange=()=>{draw();frame()}
+$('horizon').onchange=()=>{$('replay').value='';render();frame()}
+load();shore().catch(()=>{});setInterval(()=>{if(!document.hidden)load()},60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)load()})
+</script></html>

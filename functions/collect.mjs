@@ -139,7 +139,7 @@ async function forecast(d){
  }
  const direct=run(p,base,Math.max(25,Math.ceil(age))).paths
  const start=at(direct.Blend,age),{paths,fan}=run(start,issued,48,true)
- return {base,issued,direct,paths,fan,wt,factor,samples:samples.length,rows:Array.from({length:49},(_,i)=>weather(issued+i*H)),angle:obs?angle(obs,env(first)):null}
+ return {schema:15,engine:"1.4",gps:p,inputs:{weather:a,marine:b},base,issued,direct,paths,fan,wt,factor,samples:samples.length,rows:Array.from({length:49},(_,i)=>weather(issued+i*H)),angle:obs?angle(obs,env(first)):null}
 }
 export default async ()=>{
  const store=getStore({name:'adventurer',consistency:'strong'})
@@ -163,6 +163,12 @@ export default async ()=>{
  Object.assign(d,g);d.checked=now();d.gps='GPS checked'
  }catch(e){console.error(e);d.gps='Feed unavailable · saved fix'}
  recover(d)
+ const log={attempt:start,checked:d.checked,gps:d.gps,http:d.http,method:d.method,source:d.sourceTime,saved:d.t,received:d.received,age:d.sourceAge,weather:d.weather}
+ const day='log15/'+Math.floor(start/86400)
+ const record=async()=>{const list=await store.get(day,{type:'json'})||{}
+ list[start]={...log,weather:d.weather,issued:d.live?.issued}
+ await store.setJSON(day,list)}
+ await record().catch(console.error)
  await store.setJSON('latest',d)
  if(now()<d.wx)return
  try{
@@ -176,4 +182,5 @@ export default async ()=>{
  d.previous=d.live?.paths.Blend||null;d.live=f;d.weather='Forecast saved';d.wx=(Math.floor(now()/300)+12)*300
  }catch(e){console.error(e);d.weather='Forecast paused';d.wx=now()+590}
  await store.setJSON('latest',d)
+ await record().catch(console.error)
 }

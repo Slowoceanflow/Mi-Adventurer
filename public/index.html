@@ -5,11 +5,15 @@
 h1,h2,p{margin:4px 0 10px}h1{font-size:clamp(29px,4vw,46px);letter-spacing:-2px}h2{font-size:19px}small,a,summary{color:#66e4ce}small{letter-spacing:1.7px;font-weight:700}article,.card{background:#102938;border:1px solid #29485a;border-radius:16px;padding:16px;min-width:0;margin:8px 0}header,.bar{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap}.cards,main,.two{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}main{grid-template-columns:1.85fr 1fr}.two{grid-template-columns:1fr 1fr}.card strong{display:block;font-size:23px}button,input,select{background:#193c50;border:1px solid #456273;color:white;border-radius:8px;font:inherit;padding:7px;margin:3px;max-width:100%}input{width:70px}button,select,summary{cursor:pointer}button:hover,button.on{background:#69dfcc;color:#092632}#map{height:510px;border-radius:12px;background:#123246;margin:10px 0}.muted,footer{font-size:13px;color:#b1c8d5}b,#notice{color:#ffd47b}.scroll{overflow:auto}table{width:100%;border-collapse:collapse;font-size:14px}td,th{white-space:nowrap;padding:8px;border-bottom:1px solid #28485a;text-align:right}td:first-child,th:first-child{position:sticky;left:0;background:#102938;text-align:left}summary{padding:9px 0}.leaflet-container img.leaflet-tile{filter:saturate(.65) brightness(.8)}.arrow{display:inline-block;font-size:23px;color:#69dfcc;width:30px;text-align:center}.leaflet-popup-content{color:#112433}#ranking{max-height:440px;overflow:auto}.leaflet-control-attribution{font-size:10px}#weather td{min-width:97px}.route{display:inline-block;padding:5px;font-size:13px}#brief{border-left:3px solid #68decc;padding:8px 12px;margin:10px 0}
 @media(max-width:860px){main,.two{display:block}.cards{grid-template-columns:1fr 1fr;gap:6px}.card,article{padding:11px}.card strong{font-size:18px}#map{height:410px}.card{margin:2px 0}button,select{font-size:13px}body{font-size:14px}}
 </style>
-<header><div><small>CHANNEL ISLANDS　/　V1.5</small><h1>MI Adventurer</h1></div><div><a href="/research.html">Research data</a>　<button id=alerts>Tab alerts</button><button onclick="navigator.clipboard.writeText(location.href).then(()=>this.textContent='Link copied')">Share</button></div></header>
+<header><div><small>CHANNEL ISLANDS　/　V1.5.1</small><h1>MI Adventurer</h1></div><div><a href="/research.html">Research data</a>　<button id=alerts>Tab alerts</button><button onclick="navigator.clipboard.writeText(location.href).then(()=>this.textContent='Link copied')">Share</button></div></header>
 <div id=statusText class=muted>Reading GPS…</div><div id=notice></div><div id=metrics class=cards></div><div id=brief></div>
 <main><article><div class=bar><div><button onclick="frame('auto')">Track</button><button onclick="frame('all')">Islands</button><button onclick="frame('world')">Voyage</button></div><select id=horizon><option>3</option><option>6</option><option selected>12</option><option>24</option><option>48</option></select> hours ahead</div>
 <div id=map></div><div id=key></div><div id=detail class=muted></div>
-<details><summary>Replay a scored forecast</summary><select id=replay></select><div id=result></div><p class=muted>Orange shows the forecast available then. Green joins recorded fixes. A dotted red line marks the miss. Return to Live to exit replay.</p></details>
+<details><summary>Replay a scored forecast</summary>
+<select id=replay aria-label="Replay forecast" style="max-width:100%"></select>
+<div id=result role=status></div>
+<label id=rawOption hidden><input type=checkbox id=rawReplay> Show unbounded drift and original scoring gap</label>
+<p class=muted>Orange stops at the first crossing of the current map outline. Green connects recorded positions. The archived score compares free drift with the GPS fix at the end of the replay. Select Live to exit.</p></details>
 <details><summary>What if the wind changes?</summary>Knots <input id=kn value=20 type=number min=0 max=100> From ° <input id=dir value=320 type=number min=0 max=360> Wind % <input id=rate value=4 type=number min=0 max=15> Flow % <input id=flow value=50 type=number min=0 max=200><button id=simulate>Overlay</button><button onclick="sim=false;draw()">Clear</button><p class=muted>White line uses constant wind with forecast flow. Saved forecasts and scores are unaffected.</p></details>
 </article><article><small>FIRST CONTACT</small><h2 id=landing>Waiting for fresh data</h2><div id=ranking></div><div id=rock class=muted></div><p class=muted id=quality></p><details><summary>How to read the results</summary>Each of 27 wind and current scenarios starts at the same estimated position. We count its first intersection with a modelled island or rock. The range covers earliest to latest contact in UTC. Counts are sensitivity results, not probabilities. Now measures distance from the current estimate to the shoreline. Mainland France, drying rocks, surf and refloating are not fully represented.</details></article></main>
 <article><div class=bar><h2>Marine outlook</h2><select id=period><option>6</option><option selected>12</option><option>24</option><option>48</option></select></div><div id=wxnote></div><div id=weather class=scroll></div><p class=muted>UTC · arrows show movement. Wind is labelled by origin. Flow includes tides and wave drift. Conditions use the sea grid near the last GPS fix. Scroll across for later hours.</p></article>
@@ -63,16 +67,73 @@ function pathFrom(l){
  const h=Math.max(0,(start-F.issued)/H),i=Math.floor(h),out=[]
  for(let j=0;j<=+$('horizon').value&&i+j<l.length;j++)out.push(mix(l[i+j],l[i+j+1]||l[i+j],h-i))
  return out}
+function showReplay(r){
+ const target=D.fixes.find(f=>f[0]===r.t)?.slice(1)
+ layer?.clearLayers()
+ points=[]
+ $('key').textContent='REPLAY · '+fmt(r.issued)+' → '+fmt(r.t)+' UTC · Other panels stay live.'
+ if(!target||!r.path?.length){
+  $('result').textContent='Missing archived fix or path. Choose another replay.'
+  return
+ }
+ const fixes=D.fixes.filter(f=>f[0]<=r.t).slice().sort((a,b)=>a[0]-b[0])
+ // Anchor on the last confirmed fix before issue. Include intermediate positions
+ // only between unique track matches so a repeated location cannot pull in a loop.
+ const anchor=fixes.findLast(f=>f[0]<=r.issued)
+ const timed=fixes.filter(f=>f[0]>=(anchor?.[0]??r.issued))
+ const positions=timed.map(f=>f.slice(1))
+ const actual=[]
+ let last=-1
+ for(const p of positions){
+  const index=D.p.findIndex(q=>q[0]===p[0]&&q[1]===p[1])
+  const unique=index>=0&&D.p.findLastIndex(q=>q[0]===p[0]&&q[1]===p[1])===index
+  if(unique&&last>=0&&index>last)actual.push(...D.p.slice(last+1,index))
+  actual.push(p)
+  last=unique?index:-1
+ }
+ const cut=hit(r.path),end=cut.line.at(-1),raw=r.path.at(-1)
+ const miss=Number.isFinite(r.miss)?r.miss:dist(raw,target)
+ const label=km(miss)+' free-drift error'
+ line(actual,'#008f83',4)
+ line(cut.line,'#ff9820',4)
+ points=[...actual,...cut.line]
+ dot(r.path[0],'#ff9820','Forecast issued '+fmt(r.issued)+' UTC',5)
+ if(anchor)dot(anchor.slice(1),'#008f83','Recorded track starts '+fmt(anchor[0])+' UTC',4)
+ $('rawOption').hidden=!cut.name
+ if(cut.name){
+  const i=Math.floor(cut.h),offset=Math.min(r.t-r.issued,i*H)
+  const duration=Math.min(H,Math.max(0,r.t-r.issued-offset))
+  const contact=fmt(r.issued+offset+duration*(cut.h-i))
+  const msg='Predicted contact · '+cut.name+' · '+contact+' UTC'
+  dot(end,'#ff9820',msg,7)
+  $('result').textContent=msg+' · '+label
+  $('detail').textContent='First crossing using '+quality+'. The forecast stops here. Actual grounding is unconfirmed.'
+  if($('rawReplay').checked){
+   const tail=[end,...r.path.slice(i+1)]
+   line(tail,'#a477dc',3,'4 6');points.push(...tail)
+   dot(raw,'#a477dc','Unbounded model endpoint · '+fmt(r.t)+' UTC')
+   $('detail').textContent+=' Purple dashes show unbounded drift, including over land. Red dashes show the scoring gap.'
+  }
+ }else{
+  $('result').textContent=label
+  $('detail').textContent='No mapped crossing. Red dashes show the scoring gap.'
+  dot(raw,'#ff9820','Forecast endpoint · '+fmt(r.t)+' UTC')
+ }
+ if(!cut.name||$('rawReplay').checked)line([target,raw],'#d12d39',3,'5 4')
+ dot(target,'#e63743','Recorded GPS · '+fmt(r.t)+' UTC',7)
+ $('key').textContent+=' Green · GPS from '+fmt(timed[0][0])+' UTC. Orange · forecast from issue.'
+}
 function draw(){
  if(!D)return
  layer?.clearLayers()
  const h=+$('horizon').value,old=D.replay?.find(r=>r.issued+'-'+r.lead===$('replay').value)
+ $('rawOption').hidden=true
  $('result').textContent='';points=[P,centres.find(x=>x[0]===nearest(P)[0])[1]]
  line(D.p,'#008f83',4);dot(P,'#ff5155','Confirmed '+fmt(D.t)+' UTC',8)
  $('quality').textContent=quality
  $('key').textContent='Red = confirmed GPS · Green = recorded track'
  $('detail').textContent='';$('rock').textContent=''
- if(!F){$('landing').textContent='Waiting for fresh forecasts';$('ranking').innerHTML=table(['Island','From GPS'],Object.keys(groups).map(n=>[n,near(P,n)]).sort((a,b)=>a[1]-b[1]).map(([n,d])=>[n,km(d)]));return}
+ if(!F){$('landing').textContent='Waiting for fresh forecasts';$('ranking').innerHTML=table(['Island','From GPS'],Object.keys(groups).map(n=>[n,near(P,n)]).sort((a,b)=>a[1]-b[1]).map(([n,d])=>[n,km(d)]));if(old)showReplay(old);return}
  const fan=F.fan.map(l=>hit(pathFrom(l))),blend=hit(pathFrom(F.paths.Blend)),count=fan.filter(r=>r.name).length
  $('landing').textContent=count+' of 27 routes reach shore'
  const rows=Object.keys(groups).map(n=>{
@@ -81,13 +142,7 @@ function draw(){
  }).sort((a,b)=>b[1]-a[1]||a[2]-b[2])
  $('ranking').innerHTML=table(['Island','Hits','Now','UTC window'],rows.map(([n,k,d,t])=>[n,k||'–',km(d),t]))+'<p>'+ (27-count)+' paths miss all mapped shores.</p>'
  $('rock').textContent='Reef watch · '+Object.entries(reefs).map(([n,c])=>[n,Math.min(...blend.line.map(p=>dist(c,p)))]).sort((a,b)=>a[1]-b[1]).slice(0,2).map(([n,v])=>n+' '+km(v)).join(' · ')+' from nearest hourly best estimate to group centre.'
- if(old){
- const actual=D.p.slice(D.p.findLastIndex(p=>dist(p,D.fixes.find(f=>f[0]===old.base)?.slice(1)||P)<.01))
- const target=D.fixes.find(f=>f[0]===old.t)?.slice(1)
- if(target){const end=actual.findIndex(p=>dist(p,target)<.01)
- layer?.clearLayers();line(end>=0?actual.slice(0,end+1):[target],'#008f83',4);line(old.path,'#ff9820',4);line([target,old.path.at(-1)],'#d12d39',3,'5 4');dot(target,'#e63743',fmt(old.t));points=[target,...old.path,actual[0]]
- $('result').textContent=km(old.miss)+' error';$('key').textContent='REPLAY · '+fmt(old.issued)+' → '+fmt(old.t)+' UTC · '+km(old.miss)+' miss. Other panels stay live.';return}
- }
+ if(old){showReplay(old);return}
  const models=Object.values(F.paths).map(l=>hit(pathFrom(l)).line)
  if(map)for(let j=1;j<blend.line.length;j++){
  const radius=Math.max(...models.map(l=>dist(l[Math.min(j,l.length-1)],blend.line[j])))*1000
@@ -152,7 +207,7 @@ function render(){
  sel.value=groups[v]?v:n
  const prev=$('replay').value
  $('replay').innerHTML='<option value="">Live</option>'+(D.replay||[]).map(r=>'<option value="'+r.issued+'-'+r.lead+'">'+fmt(r.issued)+' · '+r.lead+'h · '+km(r.miss)+'</option>').join('')
- $('replay').value=prev
+ $('replay').value=Array.from($('replay').options).some(o=>o.value===prev)?prev:''
  $('delay').innerHTML=table(['GPS UTC','First seen','Lag'],(D.lags||[]).slice(0,5).map(([a,b])=>[fmt(a),fmt(b),Math.round((b-a)/60)+' min']))+'<p>'+D.fixes.length+' timed fixes · '+(D.inferred||[]).length+' intermediate points</p>'
  $('history').innerHTML=table(['UTC','Latitude','Longitude','Time'],[...D.fixes.map(x=>[...x,'GPS']),...(D.inferred||[]).map(x=>[...x,'Inferred'])].sort((a,b)=>b[0]-a[0]).map(([t,x,y,l])=>[fmt(t),y.toFixed(5),x.toFixed(5),l]))+'Intermediate timestamps assume equal intervals. Excluded from learning.'
  movement();weather();scores();draw()
@@ -173,7 +228,8 @@ async function load(){
 $('alerts').onclick=async()=>{$('alerts').textContent=window.Notification?'Alerts · '+await Notification.requestPermission():'Unavailable'}
 $('period').onchange=weather;$('mode').onchange=scores;$('target').onchange=movement
 $('simulate').onclick=()=>{if(!F)return;sim=true;$('replay').value='';draw();frame()}
-$('replay').onchange=()=>{draw();frame()}
+$('rawReplay').onchange=()=>{draw();frame()}
+$('replay').onchange=()=>{$('rawReplay').checked=false;sim=false;draw();frame()}
 $('horizon').onchange=()=>{$('replay').value='';render();frame()}
 load();shore().catch(()=>{});setInterval(()=>{if(!document.hidden)load()},60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)load()})
 </script></html>

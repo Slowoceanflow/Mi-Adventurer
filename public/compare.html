@@ -1,0 +1,46 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MI Adventurer · Forecast comparison</title>
+<style>
+*{box-sizing:border-box}body{background:#061723;color:#eff6fa;margin:0;font:15px/1.5 system-ui;font-variant-numeric:tabular-nums}
+main{max-width:1220px;width:94%;margin:22px auto 60px}nav,.bar,.legend{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px}
+a,small,summary,.teal{color:#6ae4ce}a{text-underline-offset:4px}small{font-size:11px;text-transform:uppercase;font-weight:bold;letter-spacing:1.5px}
+h1{font-size:clamp(28px,4.5vw,46px);letter-spacing:-.05em;line-height:1.1;margin:24px 0 10px}h2{font-size:19px;letter-spacing:-.02em;margin:0}
+p{color:#b7cdda;margin:8px 0 14px}.amber{color:#ffce79}.cards,.split{display:grid;gap:12px;margin:14px 0}.cards{grid-template-columns:repeat(4,1fr)}.split{grid-template-columns:1.65fr 1fr}
+article,.card,details{padding:18px;border:1px solid #294658;background:#102936;border-radius:15px;min-width:0}.card b{display:block;font-size:22px;letter-spacing:-.03em;margin:4px 0}.card span,footer,.note{color:#afc6d5;font-size:13px}
+button,select{padding:9px 12px;font:inherit;background:#193849;color:white;border:1px solid #426374;border-radius:9px;max-width:100%;cursor:pointer}button:hover,select:hover{border-color:#6ae4ce}button:disabled{opacity:.5}
+#map{margin:12px 0;height:435px;background:#092232;border-radius:10px;overflow:hidden;position:relative}svg{display:block;touch-action:none;cursor:grab}#tools{position:absolute;right:10px;top:10px;display:grid;gap:5px}#tools button{padding:5px 10px}
+.legend{justify-content:flex-start;gap:13px;font-size:13px}.scroll{overflow:auto}table{width:100%;border-collapse:collapse;text-align:right;font-size:14px;white-space:nowrap}td,th{border-bottom:1px solid #254554;padding:10px 7px}th{color:#b4ccd9;font-size:12px}td:first-child,th:first-child{text-align:left}details,footer{margin-top:14px}summary{cursor:pointer;font-weight:650}#alert{color:#ffce79}label{font-size:14px}input{accent-color:#5adfc8}#time{width:100%}#status{margin:5px 0}#wait{margin-top:15px} [hidden]{display:none!important}
+@media(max-width:800px){.split{display:block}.split article{margin:10px 0}.cards{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.card,article{padding:12px}.card b{font-size:18px}#map{height:355px}button,select{font-size:14px}nav{font-size:13px}}
+</style>
+<main>
+<nav><a href="/">← V1.5 tracker</a><small>MI Adventurer　/　V1.6</small><a href="/research.html">Research archive</a></nav>
+<div class=bar><h1>Forecast comparison</h1><button id=refresh>Refresh</button></div>
+<p id=status role=status>Checking the parallel recorder…</p><div id=alert role=alert></div>
+<article id=wait><h2>Waiting for a paired forecast</h2><p>After the first new V1.5 forecast, allow up to five minutes for the comparison run. The original tracker continues independently.</p></article>
+<section id=results hidden>
+<div class=bar><select id=issue aria-label="Forecast issue"></select><span class=note id=lag></span></div>
+<div id=cards class=cards></div>
+<div class=split><article>
+<div class=bar><h2>Projected tracks</h2><select id=horizon aria-label="Hours from issue"></select></div>
+<div id=map><svg id=chart width="100%" height="100%" role="img" aria-label="Forecast routes and land outlines"></svg><div id=tools><button id=plus aria-label="Zoom in">+</button><button id=minus aria-label="Zoom out">−</button><button id=fit>Fit</button></div></div>
+<div class=legend><span class=teal>━━ V1.6</span><span class=amber>┄┄ V1.5</span><span style="color:#ff8892">● GPS</span><span style="color:#b8ceff">━ Recorded since fix</span><label><input type=checkbox id=fan checked> Scenarios</label></div>
+<p id=readout></p><input id=time aria-label="Hours shown" type=range min=0 step=1 value=24>
+<div class=note>Drag to pan. Dotted links before issue show reconstructed movement from the starting GPS fix. Outlines are approximate. Crosses mark predicted contact.</div>
+</article><article>
+<small>First mapped crossing</small><h2 id=contact></h2><p id=old></p>
+<div class=scroll><table><thead><tr><th>Destination</th><th>Routes</th><th>UTC window</th></tr></thead><tbody id=dest></tbody></table></div>
+<p class=note>27 sensitivity runs vary wind response, wind angle and current strength. Counts describe this set of routes. They are not probabilities.</p>
+<h2>Coverage checks</h2><p id=quality></p><p id=reefs class=note></p>
+</article></div>
+<article><div class=bar><h2>Average position error</h2><select id=metric aria-label="Scoring method"><option value=free>Free drift</option><option value=stop>Stop at coastline</option></select></div>
+<p>Same target time and confirmed GPS for each pair. Lower is better. All recent issues are included, regardless of map selection.</p>
+<div class=scroll><table><thead><tr><th>Lead</th><th>Pairs</th><th>V1.5</th><th>V1.6</th><th>V1.6 gain</th><th>V1.6 wins</th></tr></thead><tbody id=score></tbody></table></div>
+<p class=note id=scoreNote></p>
+<div class=bar><button id=csv>Scores CSV</button><button id=json>Selected forecast JSON</button><button id=inputs>Selected environmental inputs</button><button id=all>Full V1.6 archive</button></div><p id=progress role=status></p></article>
+<details><summary>How the comparison works</summary>
+<p>V1.6 reconstructs the delay independently and advances every 15 minutes through interpolated wind and current fields. It jointly fits the last 48 hours of eligible confirmed intervals. Fewer than six usable intervals gives a 3% wind and 100% current starting assumption. A common issue clock aligns both paths. The later V1.6 run can receive newer weather. Both use the same starting GPS and exclude fixes taken before V1.6 finished from scoring.</p>
+<p>The spread is the 90th percentile distance from the central route across available free-drift scenarios. It is a sensitivity indicator. The coastline score freezes both endpoints at first mapped contact, including any V1.6 contact during the GPS delay. V1.5 only stores its forward path here. Actual grounding requires confirmation.</p>
+<p>Both comparison paths use the same regional outlines. The original tracker can use different local map detail. Forecasts beyond 48 hours are V1.6 only and experimental. A mapped crossing can be early or missed, especially near rocks, estuaries and headlands.</p></details>
+</section>
+<footer>Research only · UTC · Never use for navigation or recovery. <a href="https://educationalpassages.org/boats/miadventurer/">Educational Passages</a> · <a href="https://open-meteo.com/">Open-Meteo</a> CC BY 4.0, processed · Météo-France / Copernicus Marine · Natural Earth via QGIS · approximate island outlines.</footer>
+</main><script type=module src="/v16/ui.js"></script></html>
